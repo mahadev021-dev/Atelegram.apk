@@ -34,6 +34,11 @@ jobs:
             sed -i "s/project(':TMessagesProj_Modules:media3:media-lib-\([^']*\)')/'androidx.media3:media3-\1:1.5.1'/g" TMessagesProj/build.gradle
             sed -i "/TMessagesProj_Modules/d" TMessagesProj/build.gradle
           fi
+          if [ ! -f jlatexmath/build.gradle ]; then
+            echo "jlatexmath module empty/missing, replacing with Maven artifact..."
+            sed -i "/jlatexmath/d" settings.gradle
+            sed -i "s/project(':jlatexmath')/'ru.noties:jlatexmath-android:0.2.0'/g" TMessagesProj/build.gradle
+          fi
 
       - name: Configure Gradle Mirrors & Fallback compileSdk
         run: |
@@ -43,10 +48,12 @@ jobs:
               buildscript {
                   repositories {
                       maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+                      maven { url 'https://jitpack.io' }
                   }
               }
               repositories {
                   maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+                  maven { url 'https://jitpack.io' }
               }
               afterEvaluate { project ->
                   if (project.hasProperty("android")) {
