@@ -38,11 +38,18 @@ jobs:
             fi
           done
 
-          # Force restore tgcalls if nested source file is missing
+          # Fix tgcalls nested directory structure so tgcalls/tgcalls/group/AudioStreamingPart.cpp exists
           if [ ! -f "TMessagesProj/jni/voip/tgcalls/tgcalls/group/AudioStreamingPart.cpp" ]; then
-            echo "Force cloning tgcalls submodule..."
-            rm -rf TMessagesProj/jni/voip/tgcalls
-            git clone --recursive --depth 1 https://github.com/TelegramMessenger/tgcalls.git TMessagesProj/jni/voip/tgcalls
+            echo "Fixing tgcalls nested directory..."
+            rm -rf /tmp/tgcalls_repo
+            git clone --recursive --depth 1 https://github.com/TelegramMessenger/tgcalls.git /tmp/tgcalls_repo
+            mkdir -p TMessagesProj/jni/voip/tgcalls
+            if [ -d "/tmp/tgcalls_repo/tgcalls" ]; then
+              cp -rf /tmp/tgcalls_repo/* TMessagesProj/jni/voip/tgcalls/
+            else
+              rm -rf TMessagesProj/jni/voip/tgcalls/tgcalls
+              cp -rf /tmp/tgcalls_repo TMessagesProj/jni/voip/tgcalls/tgcalls
+            fi
           fi
 
           sed -i 's/ndkVersion ".*"/ndkVersion "26.3.11579264"/g' TMessagesProj/build.gradle
