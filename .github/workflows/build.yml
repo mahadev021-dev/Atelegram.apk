@@ -24,11 +24,12 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
 
-      - name: Fix Missing Submodule Scripts & NDK Version
+      - name: Fix Missing Submodule Scripts, NDK & CMakeLists
         run: |
           git submodule sync --recursive || true
           git submodule update --init --recursive --force || true
           sed -i 's/ndkVersion ".*"/ndkVersion "26.3.11579264"/g' TMessagesProj/build.gradle
+          sed -i '1i project(Telegram)' TMessagesProj/jni/CMakeLists.txt
           if [ ! -f TMessagesProj_Modules/media/core_settings.gradle ]; then
             echo "Patching settings.gradle and TMessagesProj/build.gradle..."
             sed -i '/core_settings.gradle/d' settings.gradle
@@ -109,8 +110,8 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew assembleAfatStandalone --max-workers=2 2>&1 | tee build.log || {
-            echo "================ EXACT CMAKE / GRADLE ERROR ================"
-            grep -B 3 -A 20 -E "CMake Error|No such file|add_subdirectory|FAILURE:" build.log || tail -n 80 build.log
+            echo "================ REAL CMAKE ERROR ================"
+            grep -B 2 -A 15 -E "CMake Error at|Cannot find source file|Could not find|Error: executing" build.log || tail -n 50 build.log
             exit 1
           }
 
