@@ -27,7 +27,7 @@ jobs:
       - name: Fix Missing Submodule Scripts & Dependencies
         run: |
           git submodule sync --recursive || true
-          git submodule update --init --recursive || true
+          git submodule update --init --recursive --force || true
           if [ ! -f TMessagesProj_Modules/media/core_settings.gradle ]; then
             echo "Patching settings.gradle and TMessagesProj/build.gradle..."
             sed -i '/core_settings.gradle/d' settings.gradle
@@ -39,6 +39,15 @@ jobs:
             sed -i "/jlatexmath/d" settings.gradle
             sed -i "s/project(':jlatexmath')/'ru.noties:jlatexmath-android:0.2.0'/g" TMessagesProj/build.gradle
           fi
+
+      - name: Check JNI Native Submodules
+        run: |
+          ls -la TMessagesProj/jni/
+          for dir in boringssl ffmpeg libvpx dav1d libyuv lz4 rlottie webp; do
+            if [ -d "TMessagesProj/jni/$dir" ] && [ -z "$(ls -A TMessagesProj/jni/$dir)" ]; then
+              echo "WARNING: Empty JNI folder found: TMessagesProj/jni/$dir"
+            fi
+          done
 
       - name: Configure Gradle Mirrors & Fallback compileSdk
         run: |
@@ -105,7 +114,12 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build APK
-        run: ./gradlew assembleAfatStandalone --max-workers=2
+        run: |
+          ./gradlew assembleAfatStandalone --max-workers=2 || {
+            echo "=== CMAKE ERROR DETAILS ==="
+            find TMessagesProj/.cxx -name "*.log" -exec tail -n 60 {} + 2>/dev/null || true
+            exit 1
+          }
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
