@@ -34,9 +34,16 @@ jobs:
               echo "Cloning missing submodule: $path from $url"
               rm -rf "$path"
               mkdir -p "$(dirname "$path")"
-              git clone --depth 1 "$url" "$path" || true
+              git clone --recursive --depth 1 "$url" "$path" || true
             fi
           done
+
+          # Force restore tgcalls if nested source file is missing
+          if [ ! -f "TMessagesProj/jni/voip/tgcalls/tgcalls/group/AudioStreamingPart.cpp" ]; then
+            echo "Force cloning tgcalls submodule..."
+            rm -rf TMessagesProj/jni/voip/tgcalls
+            git clone --recursive --depth 1 https://github.com/TelegramMessenger/tgcalls.git TMessagesProj/jni/voip/tgcalls
+          fi
 
           sed -i 's/ndkVersion ".*"/ndkVersion "26.3.11579264"/g' TMessagesProj/build.gradle
           sed -i '1i project(Telegram)' TMessagesProj/jni/CMakeLists.txt
