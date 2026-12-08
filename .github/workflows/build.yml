@@ -24,6 +24,15 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
+      - name: Fix Missing Submodule Scripts
+        run: |
+          git submodule sync --recursive || true
+          git submodule update --init --recursive || true
+          if [ ! -f TMessagesProj_Modules/media/core_settings.gradle ]; then
+            echo "core_settings.gradle not found, patching settings.gradle..."
+            sed -i '/core_settings.gradle/d' settings.gradle
+          fi
+
       - name: Inject Telegram API Keys from Secrets
         env:
           APP_ID: ${{ secrets.APP_ID }}
