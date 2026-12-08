@@ -1,0 +1,71 @@
+name: Build Custom Telegram APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1'
+
+      - name: Inject Telegram API Keys from Secrets
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+        run: |
+          sed -i "s/public static int APP_ID = .*/public static int APP_ID = $APP_ID;/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          sed -i "s/public static String APP_HASH = .*/public static String APP_HASH = \"$APP_HASH\";/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+
+      - name: Create Dummy google-services.json if missing
+        run: |
+          if [ ! -f TMessagesProj_App/google-services.json ]; then
+            cat << 'EOF' > TMessagesProj_App/google-services.json
+          {
+            "project_info": {
+              "project_number": "123456789000",
+              "project_id": "dummy-telegram-app",
+              "storage_bucket": "dummy-telegram-app.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789000:android:1234567890abcdef",
+                  "android_client_info": {
+                    "package_name": "org.telegram.messenger"
+                  }
+                },
+                "api_key": [{ "current_key": "AIzaSyDummyKeyForBuildOnly1234567890" }]
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+          fi
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build APK
+        run: ./gradlew assembleAfatStandalone
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Custom-Telegram-APK
+          path: TMessagesProj_App/build/outputs/apk/**/*.apk
