@@ -33,6 +33,22 @@ jobs:
             sed -i '/core_settings.gradle/d' settings.gradle
           fi
 
+      - name: Use Google Maven Central Mirror (Avoid 429 Rate Limit)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+                  }
+              }
+              repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              }
+          }
+          EOF
+
       - name: Inject Telegram API Keys from Secrets
         env:
           APP_ID: ${{ secrets.APP_ID }}
@@ -71,7 +87,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build APK
-        run: ./gradlew assembleAfatStandalone
+        run: ./gradlew assembleAfatStandalone --max-workers=2
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
