@@ -24,13 +24,15 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
-      - name: Fix Missing Submodule Scripts
+      - name: Fix Missing Submodule Scripts & Dependencies
         run: |
           git submodule sync --recursive || true
           git submodule update --init --recursive || true
           if [ ! -f TMessagesProj_Modules/media/core_settings.gradle ]; then
-            echo "core_settings.gradle not found, patching settings.gradle..."
+            echo "Patching settings.gradle and TMessagesProj/build.gradle..."
             sed -i '/core_settings.gradle/d' settings.gradle
+            sed -i "s/project(':TMessagesProj_Modules:media3:media-lib-\([^']*\)')/'androidx.media3:media3-\1:1.5.1'/g" TMessagesProj/build.gradle
+            sed -i "/TMessagesProj_Modules/d" TMessagesProj/build.gradle
           fi
 
       - name: Configure Gradle Mirrors & Fallback compileSdk
