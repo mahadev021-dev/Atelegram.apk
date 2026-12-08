@@ -40,15 +40,6 @@ jobs:
             sed -i "s/project(':jlatexmath')/'ru.noties:jlatexmath-android:0.2.0'/g" TMessagesProj/build.gradle
           fi
 
-      - name: Check JNI Native Submodules
-        run: |
-          ls -la TMessagesProj/jni/
-          for dir in boringssl ffmpeg libvpx dav1d libyuv lz4 rlottie webp; do
-            if [ -d "TMessagesProj/jni/$dir" ] && [ -z "$(ls -A TMessagesProj/jni/$dir)" ]; then
-              echo "WARNING: Empty JNI folder found: TMessagesProj/jni/$dir"
-            fi
-          done
-
       - name: Configure Gradle Mirrors & Fallback compileSdk
         run: |
           mkdir -p ~/.gradle/init.d
@@ -115,11 +106,15 @@ jobs:
 
       - name: Build APK
         run: |
-          ./gradlew assembleAfatStandalone --max-workers=2 || {
-            echo "=== CMAKE ERROR DETAILS ==="
-            find TMessagesProj/.cxx -name "*.log" -exec tail -n 60 {} + 2>/dev/null || true
-            exit 1
-          }
+          set -o pipefail
+          ./gradlew assembleAfatStandalone --max-workers=2 2>&1 | tee build.log
+        if: always()
+
+      - name: Show Exact Error if Failed
+        if: failure()
+        run: |
+          echo "=== GRADLE FAILURE SUMMARY ==="
+          grep -A 35 "FAILURE:" build.log || tail -n 80 build.log
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
