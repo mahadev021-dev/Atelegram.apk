@@ -24,12 +24,23 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
 
-      - name: Fix Missing Submodule Scripts, NDK & CMakeLists
+      - name: Restore Official Telegram JNI Submodules & Fix Build Scripts
         run: |
+          # Download official .gitmodules from DrKLO/Telegram to restore missing third_party submodules
+          curl -fsSL https://raw.githubusercontent.com/DrKLO/Telegram/master/.gitmodules -o .gitmodules
           git submodule sync --recursive || true
-          git submodule update --init --recursive --force || true
+          git submodule update --init --recursive --depth 1 || true
+
+          # Fallback: clone absl directly if still missing
+          if [ ! -d "TMessagesProj/jni/third_party/absl/absl" ]; then
+            mkdir -p TMessagesProj/jni/third_party
+            rm -rf TMessagesProj/jni/third_party/absl
+            git clone --depth 1 https://github.com/abseil/abseil-cpp.git TMessagesProj/jni/third_party/absl
+          fi
+
           sed -i 's/ndkVersion ".*"/ndkVersion "26.3.11579264"/g' TMessagesProj/build.gradle
           sed -i '1i project(Telegram)' TMessagesProj/jni/CMakeLists.txt
+
           if [ ! -f TMessagesProj_Modules/media/core_settings.gradle ]; then
             echo "Patching settings.gradle and TMessagesProj/build.gradle..."
             sed -i '/core_settings.gradle/d' settings.gradle
