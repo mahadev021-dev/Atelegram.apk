@@ -38,18 +38,20 @@ jobs:
             fi
           done
 
-          # Fix tgcalls nested directory structure so tgcalls/tgcalls/group/AudioStreamingPart.cpp exists
+          # Clone tgcalls-android branch which contains group/AudioStreamingPart.cpp
           if [ ! -f "TMessagesProj/jni/voip/tgcalls/tgcalls/group/AudioStreamingPart.cpp" ]; then
-            echo "Fixing tgcalls nested directory..."
-            rm -rf /tmp/tgcalls_repo
-            git clone --recursive --depth 1 https://github.com/TelegramMessenger/tgcalls.git /tmp/tgcalls_repo
+            echo "Cloning tgcalls (tgcalls-android branch)..."
+            rm -rf TMessagesProj/jni/voip/tgcalls /tmp/tgcalls_repo
+            git clone --recursive --depth 1 -b tgcalls-android https://github.com/TelegramMessenger/tgcalls.git /tmp/tgcalls_repo || \
+              git clone --recursive --depth 1 https://github.com/TelegramMessenger/tgcalls.git /tmp/tgcalls_repo
             mkdir -p TMessagesProj/jni/voip/tgcalls
             if [ -d "/tmp/tgcalls_repo/tgcalls" ]; then
               cp -rf /tmp/tgcalls_repo/* TMessagesProj/jni/voip/tgcalls/
             else
-              rm -rf TMessagesProj/jni/voip/tgcalls/tgcalls
               cp -rf /tmp/tgcalls_repo TMessagesProj/jni/voip/tgcalls/tgcalls
             fi
+            echo "Checking AudioStreamingPart.cpp:"
+            find TMessagesProj/jni/voip/tgcalls -name "AudioStreamingPart.cpp" || true
           fi
 
           sed -i 's/ndkVersion ".*"/ndkVersion "26.3.11579264"/g' TMessagesProj/build.gradle
