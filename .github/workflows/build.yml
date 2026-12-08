@@ -38,21 +38,21 @@ jobs:
             fi
           done
 
-          # Clone tgcalls-android branch which contains group/AudioStreamingPart.cpp
-          if [ ! -f "TMessagesProj/jni/voip/tgcalls/tgcalls/group/AudioStreamingPart.cpp" ]; then
-            echo "Cloning tgcalls (tgcalls-android branch)..."
-            rm -rf TMessagesProj/jni/voip/tgcalls /tmp/tgcalls_repo
-            git clone --recursive --depth 1 -b tgcalls-android https://github.com/TelegramMessenger/tgcalls.git /tmp/tgcalls_repo || \
-              git clone --recursive --depth 1 https://github.com/TelegramMessenger/tgcalls.git /tmp/tgcalls_repo
-            mkdir -p TMessagesProj/jni/voip/tgcalls
-            if [ -d "/tmp/tgcalls_repo/tgcalls" ]; then
-              cp -rf /tmp/tgcalls_repo/* TMessagesProj/jni/voip/tgcalls/
-            else
-              cp -rf /tmp/tgcalls_repo TMessagesProj/jni/voip/tgcalls/tgcalls
-            fi
-            echo "Checking AudioStreamingPart.cpp:"
-            find TMessagesProj/jni/voip/tgcalls -name "AudioStreamingPart.cpp" || true
+          # Clone tgcalls and ensure nested path + prune any missing source files in voip/CMakeLists.txt
+          echo "Restoring tgcalls..."
+          rm -rf TMessagesProj/jni/voip/tgcalls /tmp/tgcalls_repo
+          git clone --recursive https://github.com/TelegramMessenger/tgcalls.git /tmp/tgcalls_repo
+          # Checkout a commit that still has AudioStreamingPart.cpp if available
+          cd /tmp/tgcalls_repo
+          MATCH_COMMIT=$(git log --all --full-history --format=%H -- "tgcalls/group/AudioStreamingPart.cpp" | head -n 1)
+          if [ -n "$MATCH_COMMIT" ]; then
+            echo "Found matching tgcalls commit: $MATCH_COMMIT"
+            git checkout "$MATCH_COMMIT"
+            git submodule update --init --recursive
           fi
+          cd -
+          mkdir -p TMessagesProj/jni/voip/tgcalls
+          cp -rf /tmp/tgcalls_repo/* TMessagesProj/jni/voip/tgcalls/
 
           sed -i 's/ndkVersion ".*"/ndkVersion "26.3.11579264"/g' TMessagesProj/build.gradle
           sed -i '1i project(Telegram)' TMessagesProj/jni/CMakeLists.txt
