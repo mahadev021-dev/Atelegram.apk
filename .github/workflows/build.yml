@@ -33,7 +33,7 @@ jobs:
             sed -i '/core_settings.gradle/d' settings.gradle
           fi
 
-      - name: Use Google Maven Central Mirror (Avoid 429 Rate Limit)
+      - name: Configure Gradle Mirrors & Fallback compileSdk
         run: |
           mkdir -p ~/.gradle/init.d
           cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
@@ -45,6 +45,15 @@ jobs:
               }
               repositories {
                   maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              }
+              afterEvaluate { project ->
+                  if (project.hasProperty("android")) {
+                      project.android {
+                          if (!compileSdkVersion) {
+                              compileSdk 36
+                          }
+                      }
+                  }
               }
           }
           EOF
